@@ -10,7 +10,7 @@
 # OIDC issuer, so it gets its own provider in the same pool). Idempotent.
 #
 # Usage:
-#   PROJECT=my-gcp-project CLUSTER=dspm-dev-use2-eks REGION=us-east-2 \
+#   PROJECT=my-gcp-project CLUSTER=product-eks REGION=us-east-2 \
 #     scripts/gcp-wif-eks.sh
 # Optional: POOL (eks-pool), PROVIDER (cluster name, max 32 chars),
 #           GSA (keda-metrics), KSA (keda-operator), KSA_NAMESPACE (keda),

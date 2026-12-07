@@ -68,7 +68,7 @@ gcloud alpha resource-manager liens create --project=platform-keda \
   --restrictions=resourcemanager.projects.delete --reason="KEDA keyless auth for EKS"
 
 # pool, EKS provider, keda-metrics@, workloadIdentityUser; prints the credential config
-PROJECT=platform-keda CLUSTER=dspm-dev-use2-eks REGION=us-east-2 \
+PROJECT=platform-keda CLUSTER=product-eks REGION=us-east-2 \
   scripts/gcp-wif-eks.sh > credential-config.json
 
 # read-only metrics on the 10 projects

@@ -61,7 +61,7 @@ spec:
                 {
                   "universe_domain": "googleapis.com",
                   "type": "external_account",
-                  "audience": "//iam.googleapis.com/projects/MY_PROJECT_NUMBER/locations/global/workloadIdentityPools/eks-pool/providers/dspm-dev-use2",
+                  "audience": "//iam.googleapis.com/projects/MY_PROJECT_NUMBER/locations/global/workloadIdentityPools/eks-pool/providers/product",
                   "subject_token_type": "urn:ietf:params:oauth:token-type:jwt",
                   "token_url": "https://sts.googleapis.com/v1/token",
                   "service_account_impersonation_url": "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/keda-metrics@MY_GCP_PROJECT.iam.gserviceaccount.com:generateAccessToken",

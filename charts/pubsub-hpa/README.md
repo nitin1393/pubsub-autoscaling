@@ -49,7 +49,7 @@ Google STS for a short-lived token of `keda-metrics@<project>`
 (`roles/monitoring.viewer`).
 ```bash
 # GCP side, once per cluster; prints the credential config JSON
-PROJECT=my-gcp-project CLUSTER=dspm-dev-use2-eks REGION=us-east-2 \
+PROJECT=my-gcp-project CLUSTER=product-eks REGION=us-east-2 \
   scripts/gcp-wif-eks.sh > credential-config.json
 ```
 1. Put that JSON in the `gcp-wif` ConfigMap and set `CLOUDSDK_CORE_PROJECT`
