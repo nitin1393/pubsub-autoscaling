@@ -180,3 +180,15 @@ def test_karpenter_can_create_ec2nodeclass():
 ])
 def test_bad_nodepool_config_fails_clearly(args, msg):
     assert msg in render(*args, ok=False)
+
+
+def test_gcp_keyless_uses_pod_identity_not_a_secret():
+    docs = render(*GCP, "--set", "gcpPubsub.auth=podIdentity")
+    ta = one(docs, "TriggerAuthentication")
+    assert ta["spec"] == {"podIdentity": {"provider": "gcp"}}
+    assert all(x["authenticationRef"]["name"] == ta["metadata"]["name"]
+               for x in triggers(docs).values())
+
+
+def test_gcp_auth_must_be_known():
+    assert "gcpPubsub.auth" in render(*GCP, "--set", "gcpPubsub.auth=key", ok=False)

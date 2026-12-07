@@ -15,6 +15,9 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- if not (has $src (list "gcpPubsub" "groundcover" "prometheus")) -}}
 {{- fail (printf "metricsSource must be gcpPubsub, groundcover or prometheus (got %q)" $src) -}}
 {{- end -}}
+{{- if not (has (.Values.gcpPubsub.auth | default "secret") (list "secret" "podIdentity")) -}}
+{{- fail (printf "gcpPubsub.auth must be secret or podIdentity (got %q)" .Values.gcpPubsub.auth) -}}
+{{- end -}}
 {{- if and (eq $src "gcpPubsub") (contains "MY_PROJECT" .Values.gcpPubsub.subscription) -}}
 {{- fail "set gcpPubsub.subscription to projects/<project>/subscriptions/<subscription>" -}}
 {{- end -}}
