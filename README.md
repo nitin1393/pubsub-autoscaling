@@ -166,10 +166,14 @@ Local: `cd controller && go test ./... && go build ./cmd`
    kubectl -n my-app create secret generic groundcover-api-key \
      --from-literal=bearerToken=<YOUR_GROUNDCOVER_API_KEY>
    ```
-3. **Edit before syncing:** metric queries and `threshold` in `02-scaledobject.yaml`
+3. **Keyless Google access for KEDA (EKS -> GCP, no key):** run
+   `scripts/gcp-wif-eks.sh` once per cluster and paste its JSON plus your
+   project ID into `argocd/apps/keda.yaml`. Details in
+   [charts/pubsub-hpa/README.md](charts/pubsub-hpa/README.md#keyless-instead-production-workload-identity-federation-from-eks).
+4. **Edit before syncing:** metric queries and `threshold` in `02-scaledobject.yaml`
    (test them first, below), AZs in `03-nodepool.yaml`, image and requests in
    `05-worker-deployment.yaml`.
-4. **Apply the root app once:**
+5. **Apply the root app once:**
    ```bash
    kubectl apply -n argocd -f argocd/root.yaml
    ```

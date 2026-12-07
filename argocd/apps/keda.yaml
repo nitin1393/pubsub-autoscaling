@@ -11,6 +11,65 @@ spec:
     repoURL: https://kedacore.github.io/charts
     chart: keda
     targetRevision: 2.21.0
+    # Keyless EKS -> GCP (Workload Identity Federation). The KEDA operator gets a
+    # short-lived EKS service-account token (audience keda-gcp) and a credential
+    # config that tells Google's client to swap it at Google STS for an access
+    # token of keda-metrics@<project>. No Google key anywhere.
+    # GCP side, once per cluster: scripts/gcp-wif-eks.sh (prints the JSON below).
+    # ScaledObjects opt in with TriggerAuthentication podIdentity.provider: gcp
+    # (pubsub-hpa chart: gcpPubsub.auth=podIdentity). Key-based
+    # TriggerAuthentications keep working alongside.
+    helm:
+      valuesObject:
+        operator:
+          env:
+            # Read by KEDA's GCP scalers via Google's default credentials.
+            - name: GOOGLE_APPLICATION_CREDENTIALS
+              value: /var/run/secrets/gcp/credential-config.json
+            # Outside GKE there is no metadata server: KEDA reads the project here.
+            - name: CLOUDSDK_CORE_PROJECT
+              value: MY_GCP_PROJECT                    # EDIT: GCP project ID
+        volumes:
+          keda:
+            extraVolumes:
+              - name: gcp-wif
+                projected:
+                  sources:
+                    - serviceAccountToken:
+                        path: token
+                        audience: keda-gcp             # = --allowed-audiences in the script
+                        expirationSeconds: 3600        # kubelet rotates it
+                    - configMap:
+                        name: gcp-wif
+                        items:
+                          - key: credential-config.json
+                            path: credential-config.json
+            extraVolumeMounts:
+              - name: gcp-wif
+                mountPath: /var/run/secrets/gcp
+                readOnly: true
+        extraObjects:
+          # Not a secret: only says where the token is and which pool/SA to use.
+          # Paste the output of scripts/gcp-wif-eks.sh here (same shape).
+          - apiVersion: v1
+            kind: ConfigMap
+            metadata:
+              name: gcp-wif
+              namespace: keda
+            data:
+              credential-config.json: |
+                {
+                  "universe_domain": "googleapis.com",
+                  "type": "external_account",
+                  "audience": "//iam.googleapis.com/projects/MY_PROJECT_NUMBER/locations/global/workloadIdentityPools/eks-pool/providers/dspm-dev-use2",
+                  "subject_token_type": "urn:ietf:params:oauth:token-type:jwt",
+                  "token_url": "https://sts.googleapis.com/v1/token",
+                  "service_account_impersonation_url": "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/keda-metrics@MY_GCP_PROJECT.iam.gserviceaccount.com:generateAccessToken",
+                  "credential_source": {
+                    "file": "/var/run/secrets/gcp/token",
+                    "format": {"type": "text"}
+                  }
+                }
   destination:
     server: https://kubernetes.default.svc
     namespace: keda

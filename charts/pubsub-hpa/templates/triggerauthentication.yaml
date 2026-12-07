@@ -16,10 +16,15 @@ metadata:
   labels:
     {{- include "pubsub-hpa.labels" $ | nindent 4 }}
 spec:
+  {{- if eq $.Values.gcpPubsub.auth "podIdentity" }}
+  podIdentity:
+    provider: gcp
+  {{- else }}
   secretTargetRef:
     - parameter: GoogleApplicationCredentials
       name: {{ $.Values.gcpPubsub.existingSecret }}
       key: {{ $.Values.gcpPubsub.secretKey }}
+  {{- end }}
 {{- else if eq $s "groundcover" }}
 ---
 apiVersion: keda.sh/v1alpha1

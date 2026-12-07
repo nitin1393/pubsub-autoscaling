@@ -43,6 +43,13 @@ metricsSource: gcpPubsub
 gcpPubsub:
   # Full resource name of the worker's subscription.
   subscription: projects/MY_PROJECT/subscriptions/my-sub
+  # How KEDA authenticates to Google:
+  #   secret       a service account key JSON in existingSecret (quick test)
+  #   podIdentity  keyless: the KEDA operator's own Google identity. On EKS this
+  #                is Workload Identity Federation set up by
+  #                scripts/gcp-wif-eks.sh + argocd/apps/keda.yaml; on GKE,
+  #                GKE Workload Identity. existingSecret is then not used.
+  auth: secret
   # Secret (create it yourself, not in Git) holding the service account key JSON.
   existingSecret: pubsub-scaler-gcp
   secretKey: GOOGLE_APPLICATION_CREDENTIALS_JSON

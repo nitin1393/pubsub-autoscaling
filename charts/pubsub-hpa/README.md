@@ -41,8 +41,31 @@ kubectl -n my-app create secret generic pubsub-scaler-gcp \
   --from-file=GOOGLE_APPLICATION_CREDENTIALS_JSON=key.json
 rm key.json
 ```
-(If your organization blocks service account keys, use the `groundcover` or
-`prometheus` source instead.)
+(If your organization blocks service account keys, use keyless auth below.)
+
+#### Keyless instead (production): Workload Identity Federation from EKS
+No Google key: the KEDA operator's EKS service-account token is exchanged at
+Google STS for a short-lived token of `keda-metrics@<project>`
+(`roles/monitoring.viewer`).
+```bash
+# GCP side, once per cluster; prints the credential config JSON
+PROJECT=my-gcp-project CLUSTER=dspm-dev-use2-eks REGION=us-east-2 \
+  scripts/gcp-wif-eks.sh > credential-config.json
+```
+1. Put that JSON in the `gcp-wif` ConfigMap and set `CLOUDSDK_CORE_PROJECT`
+   in `argocd/apps/keda.yaml`, then sync KEDA. That file mounts a projected
+   token (audience `keda-gcp`) and the config into `keda-operator`, and sets
+   `GOOGLE_APPLICATION_CREDENTIALS`. Installing KEDA by hand instead: use the
+   same `operator.env`, `volumes.keda` and `extraObjects` values.
+2. Set `gcpPubsub.auth: podIdentity`. The chart then renders a
+   TriggerAuthentication with `podIdentity.provider: gcp` and no Secret.
+3. Check: `kubectl -n my-app get scaledobject` shows `READY=True`, and
+   `kubectl -n keda logs deploy/keda-operator | grep -i -E 'gcp|google|sts'`
+   shows no errors.
+
+KEDA's GCP scalers accept only *service account key* JSON in a Secret, so the
+federation config must go through `podIdentity` (Google default credentials),
+not through `existingSecret`.
 
 ### 3. Write your values
 ```yaml
@@ -111,7 +134,8 @@ and nothing is lost.
 | `behavior.scaleDown` | -20% per 60 s after 300 s | Slow down |
 | `metricsSource` | `gcpPubsub` | `gcpPubsub`, `groundcover` or `prometheus` |
 | `gcpPubsub.subscription` | placeholder (must set) | `projects/<p>/subscriptions/<s>` |
-| `gcpPubsub.existingSecret` / `secretKey` | `pubsub-scaler-gcp` / `GOOGLE_APPLICATION_CREDENTIALS_JSON` | GCP key Secret |
+| `gcpPubsub.auth` | `secret` | `secret` (key JSON) or `podIdentity` (keyless, see above) |
+| `gcpPubsub.existingSecret` / `secretKey` | `pubsub-scaler-gcp` / `GOOGLE_APPLICATION_CREDENTIALS_JSON` | GCP key Secret (`auth: secret` only) |
 | `groundcover.*` | API URL, Secret `groundcover-api-key`, `backendId` | groundcover source |
 | `prometheus.*` | in-cluster URL; `authModes` `bearer`/`basic` + Secret for Grafana Cloud | Prometheus source |
 | `triggers.backlog` | on, 20 per pod, activation 0 | Pods = undelivered / 20 |
